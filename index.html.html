@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Swiggy — Privacy Center Prototype</title>
+<style>
+  :root{
+    --orange:#FC8019; --orange-dark:#E06E0B; --navy:#1B2A4A; --navy-dark:#121D33;
+    --teal:#0E9C8C; --bg:#F4F5F7; --card:#FFFFFF; --text:#22242A; --muted:#6B7280;
+    --border:#E7E9ED;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:#E9EAEE; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:30px 10px;
+  }
+  .stage{display:flex; flex-direction:column; align-items:center; gap:14px;}
+  .caption{font-size:13px; color:#8A8F98; text-align:center; max-width:380px;}
+  .phone{
+    width:380px; height:760px; background:var(--bg); border-radius:40px;
+    box-shadow:0 30px 60px rgba(0,0,0,0.25), 0 0 0 10px #0d1117;
+    overflow:hidden; position:relative;
+  }
+  .notch{
+    position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:150px; height:24px; background:#0d1117; border-radius:0 0 16px 16px; z-index:50;
+  }
+  .screen{
+    position:absolute; inset:0; overflow-y:auto; opacity:0; pointer-events:none;
+    transition:opacity .22s ease; padding-top:24px;
+  }
+  .screen.active{opacity:1; pointer-events:auto;}
+  .statusbar{height:30px;}
+  .topbar{
+    display:flex; align-items:center; gap:12px; padding:14px 18px; background:var(--card);
+    border-bottom:1px solid var(--border); position:sticky; top:0; z-index:10;
+  }
+  .topbar .back{
+    width:30px; height:30px; border-radius:50%; background:var(--bg); display:flex;
+    align-items:center; justify-content:center; cursor:pointer; font-size:16px; color:var(--navy);
+    user-select:none;
+  }
+  .topbar h1{font-size:17px; font-weight:700; color:var(--text);}
+  .content{padding:16px 18px 30px;}
+  /* Home / settings list */
+  .profile-card{
+    background:var(--navy); color:#fff; border-radius:16px; padding:20px; margin-bottom:20px;
+    display:flex; align-items:center; gap:14px;
+  }
+  .avatar{
+    width:52px; height:52px; border-radius:50%; background:var(--orange); display:flex;
+    align-items:center; justify-content:center; font-weight:700; font-size:20px; flex-shrink:0;
+  }
+  .profile-card .name{font-size:16px; font-weight:700;}
+  .profile-card .sub{font-size:12px; color:#C7D0E0; margin-top:2px;}
+  .menu-section-title{font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin:18px 0 8px 2px;}
+  .menu-item{
+    display:flex; align-items:center; gap:14px; background:var(--card); border-radius:14px;
+    padding:14px 16px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .menu-item:hover{transform:translateY(-1px); box-shadow:0 4px 14px rgba(0,0,0,0.06);}
+  .menu-item .icon{
+    width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    font-size:18px; flex-shrink:0;
+  }
+  .menu-item .label{flex:1;}
+  .menu-item .label .t{font-size:14.5px; font-weight:600; color:var(--text);}
+  .menu-item .label .s{font-size:12px; color:var(--muted); margin-top:1px;}
+  .menu-item .chev{color:#C7CBD3; font-size:16px;}
+  .icon-orange{background:#FFE3C4; color:var(--orange-dark);}
+  .icon-navy{background:#E5EAF3; color:var(--navy);}
+  .icon-teal{background:#DCF4F0; color:var(--teal);}
+  .icon-red{background:#FCE4E4; color:#C0392B;}
+
+  .banner{
+    background:linear-gradient(135deg,#FFF3E2,#FFE3C4); border-radius:16px; padding:16px;
+    margin-bottom:18px; display:flex; gap:12px; align-items:flex-start;
+  }
+  .banner .b-icon{font-size:22px;}
+  .banner .b-text .t{font-size:13.5px; font-weight:700; color:var(--navy-dark); margin-bottom:2px;}
+  .banner .b-text .s{font-size:12px; color:#5A5F6B; line-height:1.4;}
+
+  .card{
+    background:var(--card); border-radius:16px; padding:18px; margin-bottom:14px;
+    border:1px solid var(--border);
+  }
+  .card .row-top{display:flex; align-items:center; gap:12px; margin-bottom:10px;}
+  .card .row-top .icon{width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px;}
+  .card .row-top .title{font-size:15px; font-weight:700; color:var(--text);}
+  .card .desc{font-size:12.5px; color:var(--muted); line-height:1.5; margin-bottom:12px;}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; padding:12px 16px; border-radius:12px; font-size:14px; font-weight:700;
+    border:none; cursor:pointer; transition:opacity .15s ease;
+  }
+  .btn:hover{opacity:0.9;}
+  .btn-primary{background:var(--orange); color:#fff;}
+  .btn-outline{background:#fff; color:var(--navy); border:1.5px solid var(--navy);}
+  .btn-danger-outline{background:#fff; color:#C0392B; border:1.5px solid #F0B4B4;}
+  .btn-navy{background:var(--navy); color:#fff;}
+  .btn-sm{width:auto; padding:8px 14px; font-size:12.5px;}
+
+  .data-cat{
+    display:flex; align-items:center; justify-content:space-between; padding:11px 0;
+    border-bottom:1px solid var(--border); font-size:13px;
+  }
+  .data-cat:last-child{border-bottom:none;}
+  .data-cat .l{color:var(--text); font-weight:600;}
+  .data-cat .r{color:var(--muted); font-size:11.5px;}
+  .checkbox{
+    width:20px; height:20px; border-radius:6px; border:2px solid var(--teal); background:var(--teal);
+    display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:900;
+  }
+
+  .field{margin-bottom:14px;}
+  .field label{font-size:12px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;}
+  .field input{
+    width:100%; padding:12px 14px; border-radius:10px; border:1.5px solid var(--border);
+    font-size:14px; color:var(--text); background:#fff;
+  }
+  .field input:focus{outline:none; border-color:var(--orange);}
+  .provenance-tag{
+    display:inline-block; font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px;
+    background:#E5EAF3; color:var(--navy); margin-left:6px;
+  }
+
+  .success-wrap{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:60px 24px 30px; text-align:center;
+  }
+  .success-circle{
+    width:76px; height:76px; border-radius:50%; background:var(--teal); display:flex;
+    align-items:center; justify-content:center; font-size:34px; color:#fff; margin-bottom:20px;
+  }
+  .success-wrap h2{font-size:19px; color:var(--text); margin-bottom:8px;}
+  .success-wrap p{font-size:13px; color:var(--muted); line-height:1.6; max-width:280px; margin-bottom:22px;}
+
+  .timeline{width:100%; margin-top:6px;}
+  .tl-step{display:flex; gap:12px; margin-bottom:2px;}
+  .tl-dot-wrap{display:flex; flex-direction:column; align-items:center;}
+  .tl-dot{width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; color:#fff; flex-shrink:0;}
+  .tl-line{width:2px; flex:1; background:var(--border); min-height:24px;}
+  .tl-body{padding-bottom:22px;}
+  .tl-body .t{font-size:13.5px; font-weight:700; color:var(--text);}
+  .tl-body .s{font-size:11.5px; color:var(--muted); margin-top:2px; line-height:1.4;}
+
+  .status-pill{
+    display:inline-block; font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px;
+  }
+  .pill-progress{background:#FFF3E2; color:var(--orange-dark);}
+  .pill-done{background:#DCF4F0; color:var(--teal);}
+
+  .warning-box{
+    background:#FCE9E9; border:1px solid #F5C6C6; border-radius:12px; padding:14px; margin-bottom:16px;
+  }
+  .warning-box .t{font-size:12.5px; font-weight:700; color:#B03A00; margin-bottom:4px;}
+  .warning-box .s{font-size:11.5px; color:#7A3A2A; line-height:1.5;}
+
+  .kept-vs-erased{display:flex; gap:10px; margin-bottom:16px;}
+  .kv-col{flex:1; border-radius:12px; padding:12px; border:1px solid var(--border);}
+  .kv-col.erase{background:#FCE9E9; border-color:#F5C6C6;}
+  .kv-col.keep{background:#F0F5FF; border-color:#D6E2F5;}
+  .kv-col .h{font-size:11px; font-weight:800; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.3px;}
+  .kv-col.erase .h{color:#B03A00;}
+  .kv-col.keep .h{color:var(--navy);}
+  .kv-col ul{list-style:none; font-size:11px; color:#444; line-height:1.9;}
+
+  .navdots{display:flex; gap:6px; justify-content:center;}
+  .navdots span{width:6px; height:6px; border-radius:50%; background:#C7CBD3;}
+  .navdots span.on{background:var(--orange); width:16px; border-radius:3px;}
+
+  .restart-btn{
+    margin-top:12px; background:none; border:none; color:var(--muted); font-size:12px;
+    text-decoration:underline; cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone">
+    <div class="notch"></div>
+
+    <!-- SCREEN 1: Account/Settings Home -->
+    <div class="screen active" id="s-home">
+      <div class="statusbar"></div>
+      <div class="content">
+        <div class="profile-card">
+          <div class="avatar">A</div>
+          <div>
+            <div class="name">Ananya Rao</div>
+            <div class="sub">ananya.rao@email.com</div>
+          </div>
+        </div>
+
+        <div class="menu-section-title">Account</div>
+        <div class="menu-item" onclick="alert('Edit profile — not part of this prototype\'s happy path')">
+          <div class="icon icon-navy">👤</div>
+          <div class="label"><div class="t">Profile details</div><div class="s">Name, phone, email</div></div>
+          <div class="chev">›</div>
+        </div>
+        <div class="menu-item" onclick="alert('Saved addresses — not part of this prototype\'s happy path')">
+          <div class="icon icon-navy">📍</div>
+          <div class="label"><div class="t">Saved addresses</div><div class="s">2 addresses saved</div></div>
+          <div class="chev">›</div>
+        </div>
+
+        <div class="menu-section-title">Privacy</div>
+        <div class="menu-item" onclick="go('s-privacy')">
+          <div class="icon icon-orange">🛡️</div>
+          <div class="label"><div class="t">Privacy Center</div><div class="s">Manage your data & rights under DPDP</div></div>
+          <div class="chev">›</div>
+        </div>
+
+        <div class="menu-section-title">Support</div>
+        <div class="menu-item" onclick="alert('Help & support — not part of this prototype\'s happy path')">
+          <div class="icon icon-teal">💬</div>
+          <div class="label"><div class="t">Help & support</div><div class="s">Chat with us</div></div>
+          <div class="chev">›</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: Privacy Center hub -->
+    <div class="screen" id="s-privacy">
+      <div class="topbar"><div class="back" onclick="go('s-home')">‹</div><h1>Privacy Center</h1></div>
+      <div class="content">
+        <div class="banner">
+          <div class="b-icon">🔐</div>
+          <div class="b-text">
+            <div class="t">Your data, your rights</div>
+            <div class="s">Under India's DPDP Act, you can access, correct, or erase your personal data — right here, no support ticket needed.</div>
+          </div>
+        </div>
+
+        <div class="card" onclick="go('s-access')" style="cursor:pointer;">
+          <div class="row-top"><div class="icon icon-navy">⬇️</div><div class="title">Access my data</div></div>
+          <div class="desc">See and download everything Swiggy holds about you — profile, orders, locations, payments & preferences.</div>
+          <button class="btn btn-outline">View & download →</button>
+        </div>
+
+        <div class="card" onclick="go('s-correction')" style="cursor:pointer;">
+          <div class="row-top"><div class="icon icon-teal">✏️</div><div class="title">Correct my data</div></div>
+          <div class="desc">Fix inaccurate or outdated details, including information sourced from delivery/restaurant partners.</div>
+          <button class="btn btn-outline">Review & edit →</button>
+        </div>
+
+        <div class="card" onclick="go('s-erase-intro')" style="cursor:pointer;">
+          <div class="row-top"><div class="icon icon-red">🗑️</div><div class="title">Delete my account & data</div></div>
+          <div class="desc">Permanently erase your account. We'll show exactly what's deleted and what's legally retained.</div>
+          <button class="btn btn-danger-outline">Start deletion →</button>
+        </div>
+
+        <div class="card" onclick="go('s-grievance')" style="cursor:pointer;">
+          <div class="row-top"><div class="icon icon-orange">📮</div><div class="title">Grievance officer</div></div>
+          <div class="desc">Not satisfied with a response? Raise it directly — tracked with a visible SLA.</div>
+          <button class="btn btn-outline">Contact →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: Access flow -->
+    <div class="screen" id="s-access">
+      <div class="topbar"><div class="back" onclick="go('s-privacy')">‹</div><h1>Access my data</h1></div>
+      <div class="content">
+        <div class="card">
+          <div class="row-top"><div class="icon icon-navy">📦</div><div class="title">What's included in your export</div></div>
+          <div class="data-cat"><div class="l">Profile & account info</div><div class="checkbox">✓</div></div>
+          <div class="data-cat"><div class="l">Order history (2 yrs)</div><div class="checkbox">✓</div></div>
+          <div class="data-cat"><div class="l">Saved locations</div><div class="checkbox">✓</div></div>
+          <div class="data-cat"><div class="l">Payment methods (masked)</div><div class="checkbox">✓</div></div>
+          <div class="data-cat"><div class="l">Personalization signals</div><div class="checkbox">✓</div></div>
+        </div>
+        <div class="card">
+          <div class="desc" style="margin-bottom:0;">Your export will be ready as a downloadable file within <b>7 days</b> — well inside the DPDP Act's 90-day legal ceiling. We'll notify you the moment it's ready.</div>
+        </div>
+        <button class="btn btn-primary" onclick="go('s-access-success')">Request my data export</button>
+      </div>
+    </div>
+
+    <div class="screen" id="s-access-success">
+      <div class="content">
+        <div class="success-wrap">
+          <div class="success-circle">✓</div>
+          <h2>Export requested</h2>
+          <p>We're preparing your data export. You'll get a notification and email within 7 days with a secure download link.</p>
+          <span class="status-pill pill-progress">In progress · Requested just now</span>
+        </div>
+        <button class="btn btn-outline" style="margin-top:20px;" onclick="go('s-privacy')">Back to Privacy Center</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 4: Correction flow -->
+    <div class="screen" id="s-correction">
+      <div class="topbar"><div class="back" onclick="go('s-privacy')">‹</div><h1>Correct my data</h1></div>
+      <div class="content">
+        <div class="card">
+          <div class="field">
+            <label>Full name</label>
+            <input type="text" value="Ananya Rao">
+          </div>
+          <div class="field">
+            <label>Email address</label>
+            <input type="text" value="ananya.rao@email.com">
+          </div>
+          <div class="field">
+            <label>Home address <span class="provenance-tag">You added this</span></label>
+            <input type="text" value="Flat 4B, Indiranagar, Bengaluru" id="addr-input">
+          </div>
+          <div class="field">
+            <label>Cuisine preference <span class="provenance-tag">Inferred from orders</span></label>
+            <input type="text" value="South Indian, Italian">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="go('s-correction-success')">Save changes</button>
+      </div>
+    </div>
+
+    <div class="screen" id="s-correction-success">
+      <div class="content">
+        <div class="success-wrap">
+          <div class="success-circle">✓</div>
+          <h2>Changes saved</h2>
+          <p>Your details have been updated instantly across Swiggy's systems, including any shared with delivery partners.</p>
+        </div>
+        <button class="btn btn-outline" style="margin-top:20px;" onclick="go('s-privacy')">Back to Privacy Center</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 5: Erasure intro -->
+    <div class="screen" id="s-erase-intro">
+      <div class="topbar"><div class="back" onclick="go('s-privacy')">‹</div><h1>Delete account & data</h1></div>
+      <div class="content">
+        <div class="warning-box">
+          <div class="t">This is permanent after the grace period</div>
+          <div class="s">Once confirmed, you'll have 30 days to change your mind. After that, erasure cannot be undone.</div>
+        </div>
+        <div class="kept-vs-erased">
+          <div class="kv-col erase">
+            <div class="h">Erased</div>
+            <ul>
+              <li>• Profile & login</li>
+              <li>• Saved addresses</li>
+              <li>• Preferences</li>
+              <li>• Ad personalization</li>
+            </ul>
+          </div>
+          <div class="kv-col keep">
+            <div class="h">Retained (by law)</div>
+            <ul>
+              <li>• Invoices — 8 yrs (GST)</li>
+              <li>• Transaction logs — 1 yr</li>
+              <li>• Fraud/dispute records</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card">
+          <div class="desc" style="margin-bottom:0;">You'll get a notice <b>48 hours before</b> final erasure (per DPDP Rule 8), and can cancel anytime within the 30-day window.</div>
+        </div>
+        <button class="btn btn-danger-outline" onclick="go('s-erase-confirm')">Continue to confirmation</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 6: Erasure confirm -->
+    <div class="screen" id="s-erase-confirm">
+      <div class="topbar"><div class="back" onclick="go('s-erase-intro')">‹</div><h1>Confirm deletion</h1></div>
+      <div class="content">
+        <div class="card">
+          <div class="field">
+            <label>Type "DELETE" to confirm</label>
+            <input type="text" placeholder="DELETE" id="del-input">
+          </div>
+          <div class="desc">This starts your 30-day grace period. Your account will be deactivated immediately; final erasure happens after day 30.</div>
+        </div>
+        <button class="btn btn-navy" onclick="go('s-erase-success')" style="background:#C0392B;">Confirm & start deletion</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 7: Erasure success / tracker -->
+    <div class="screen" id="s-erase-success">
+      <div class="content">
+        <div class="success-wrap" style="padding-top:36px;">
+          <div class="success-circle" style="background:#C0392B;">✓</div>
+          <h2>Deletion in progress</h2>
+          <p>Your account is deactivated. Final erasure is scheduled — you can still cancel from this screen anytime in the next 30 days.</p>
+        </div>
+        <div class="card">
+          <div class="row-top"><div class="icon icon-red">📋</div><div class="title">Status tracker</div></div>
+          <div class="timeline">
+            <div class="tl-step">
+              <div class="tl-dot-wrap"><div class="tl-dot" style="background:var(--teal);">✓</div><div class="tl-line"></div></div>
+              <div class="tl-body"><div class="t">Request confirmed</div><div class="s">Today · Account deactivated</div></div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-dot-wrap"><div class="tl-dot" style="background:var(--orange);">2</div><div class="tl-line"></div></div>
+              <div class="tl-body"><div class="t">Grace period</div><div class="s">30 days to cancel & restore access</div></div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-dot-wrap"><div class="tl-dot" style="background:#C7CBD3;">3</div></div>
+              <div class="tl-body"><div class="t">Pre-erasure notice</div><div class="s">Sent 48 hrs before final erasure</div></div>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="go('s-privacy')">Cancel deletion (restore account)</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 8: Grievance -->
+    <div class="screen" id="s-grievance">
+      <div class="topbar"><div class="back" onclick="go('s-privacy')">‹</div><h1>Grievance officer</h1></div>
+      <div class="content">
+        <div class="card">
+          <div class="row-top"><div class="icon icon-orange">👤</div><div class="title">Rhea Kapoor</div></div>
+          <div class="desc">Designated Grievance Officer, Swiggy · grievance@swiggy.in</div>
+          <div class="field">
+            <label>Describe your concern</label>
+            <input type="text" placeholder="e.g. My erasure request wasn't completed">
+          </div>
+          <span class="status-pill pill-progress">SLA: acknowledged within 7 days</span>
+        </div>
+        <button class="btn btn-primary" onclick="go('s-grievance-success')">Submit grievance</button>
+      </div>
+    </div>
+
+    <div class="screen" id="s-grievance-success">
+      <div class="content">
+        <div class="success-wrap">
+          <div class="success-circle">✓</div>
+          <h2>Grievance logged</h2>
+          <p>Reference #GR-48213. Rhea's team will respond within 7 days — well within the DPDP Act's 90-day legal maximum.</p>
+        </div>
+        <button class="btn btn-outline" style="margin-top:20px;" onclick="go('s-privacy')">Back to Privacy Center</button>
+      </div>
+    </div>
+
+  </div>
+  <div class="caption">Clickable prototype — happy path only · Swiggy Privacy Center (DPDP-aligned data rights)</div>
+  <button class="restart-btn" onclick="go('s-home')">↺ Restart from Home</button>
+</div>
+
+<script>
+  function go(id){
+    document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelector('.phone').scrollTop = 0;
+    const scr = document.getElementById(id);
+    scr.scrollTop = 0;
+  }
+</script>
+</body>
+</html>
